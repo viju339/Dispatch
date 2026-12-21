@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Dispatch & File Tracking System | आवक-जावक नोंदवही</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e3a5f',
+                            900: '#0f2342',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print Styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 8px !important;
+                font-size: 11px !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 1. Bilingual Header -->
+    <header class="bg-navy-900 text-white shadow-lg no-print sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
+                    <i class="fa-solid fa-folder-tree text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight flex items-center gap-2 flex-wrap">
+                        <span>Document Dispatch & File Tracking</span>
+                        <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
+                            <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="cloudStatusText">Connecting...</span>
+                        </span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-300 font-medium">
+                        महानगरपालिका / शासकीय कार्यालय — आवक-जावक व फाइल ट्रॅकिंग नोंदवही
+                    </p>
+                </div>
+            </div>
+            <!-- Header Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openAddModal()"
+                    class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-navy-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Add New Entry / नवीन नोंद</span>
+                </button>
+                <button type="button" onclick="exportToCSV()"
+                    class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span>Export CSV</span>
+                </button>
+                <button type="button" onclick="window.print()"
+                    class="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Print Report</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- 2. Summary Stat Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print">
+            <!-- Total Files -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Files</p>
+                    <p class="text-[11px] text-slate-400 font-medium">एकूण फाइल्स</p>
+                    <p id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+            </div>
+            <!-- Pending -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide">Pending</p>
+                    <p class="text-[11px] text-slate-400 font-medium">प्रलंबित / आलेल्या</p>
+                    <p id="stat-pending" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+            </div>
+            <!-- Dispatched -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-blue-600 uppercase tracking-wide">Dispatched</p>
+                    <p class="text-[11px] text-slate-400 font-medium">पाठवलेल्या</p>
+                    <p id="stat-dispatched" class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </div>
+            </div>
+            <!-- Completed -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Completed</p>
+                    <p class="text-[11px] text-slate-400 font-medium">पूर्ण झालेल्या</p>
+                    <p id="stat-completed" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Filter & Search Bar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4 no-print">
+            <!-- Type-to-Search Year Row -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label for="filterYear" class="text-xs sm:text-sm font-bold text-navy-900 flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar-days text-amber-500"></i>
+                        <span>Filter by Year (वर्ष शोधा):</span>
+                    </label>
+                    <input type="number" id="filterYear" min="1990" max="2099"
+                        placeholder="Year e.g. 2026"
+                        oninput="handleYearFilterChange()"
+                        class="w-40 sm:w-44 px-3 py-2 text-sm font-semibold text-navy-900 border-2 border-navy-800/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-slate-50">
+                    <button type="button" onclick="clearYearFilter()"
+                        class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl border border-slate-200 transition">
+                        Clear / सर्व वर्षे
+                    </button>
+                </div>
+                <div id="activeYearLabel" class="text-xs font-semibold text-navy-800 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-full self-start sm:self-auto">
+                    Showing: All Years (सर्व वर्षे)
+                </div>
+            </div>
+
+            <!-- Main Search & Dropdowns -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <!-- Search Input -->
+                <div class="md:col-span-5 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" oninput="renderTable()"
+                        placeholder="Search Dispatch No, Subject, Ward, Dept..."
+                        class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-slate-50">
+                </div>
+                <!-- Document Type Dropdown -->
+                <div class="md:col-span-3">
+                    <select id="filterType" onchange="renderTable()"
+                        class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-slate-50 font-medium">
+                        <option value="All">All Types / सर्व प्रकार</option>
+                        <option value="Ward File">Ward File</option>
+                        <option value="NOC">NOC</option>
+                        <option value="Medical">Medical</option>
+                        <option value="Service Book">Service Book</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <!-- Status Dropdown -->
+                <div class="md:col-span-2">
+                    <select id="filterStatus" onchange="renderTable()"
+                        class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-slate-50 font-medium">
+                        <option value="All">All Status</option>
+                        <option value="Received">Received</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Dispatched">Dispatched</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <!-- Reset Button -->
+                <div class="md:col-span-2 flex justify-end">
+                    <button type="button" onclick="resetFilters()"
+                        class="w-full md:w-auto text-xs font-semibold text-slate-600 hover:text-navy-900 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl border border-slate-200 transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Reset All
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Print-Only Report Header -->
+        <div class="hidden print:block text-center mb-4 border-b border-slate-300 pb-3">
+            <h2 class="text-xl font-bold text-slate-900">Document Dispatch & Inward-Outward Register</h2>
+            <p class="text-sm text-slate-600">आवक-जावक व फाइल ट्रॅकिंग नोंदवही</p>
+            <p id="printYearHeader" class="text-xs font-bold text-slate-800 mt-1">Report Period: All Years (सर्व वर्षे)</p>
+        </div>
+
+        <!-- 4. Responsive Documents Table -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-container">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70 no-print">
+                <h2 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-navy-800"></i>
+                    <span>Dispatch Register (नोंदवही यादी)</span>
+                </h2>
+                <span id="recordCount" class="text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-2.5 py-1 rounded-full">
+                    0 records
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider font-bold border-b border-slate-200">
+                            <th class="py-3 px-4 whitespace-nowrap">Dispatch No.</th>
+                            <th class="py-3 px-4 whitespace-nowrap">Date & Year</th>
+                            <th class="py-3 px-4 whitespace-nowrap">Type</th>
+                            <th class="py-3 px-4 min-w-[200px]">Subject / विषय</th>
+                            <th class="py-3 px-4 whitespace-nowrap">From (Ward/Dept)</th>
+                            <th class="py-3 px-4 whitespace-nowrap">To (Dept)</th>
+                            <th class="py-3 px-4 whitespace-nowrap">Status</th>
+                            <th class="py-3 px-4 text-right whitespace-nowrap no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="documentsTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dynamic rows rendered here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-14 px-4 text-center">
+                <div class="w-14 h-14 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-700">No documents found</h3>
+                <p class="text-xs text-slate-500 mt-1">निवडलेल्या निकषानुसार कोणतीही फाइल सापडली नाही. Filter बदला किंवा नवीन नोंद करा.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            Document Dispatch & File Tracking System (आवक-जावक नोंदवही) &bull; Ready for Official Multi-PC Use
+        </div>
+    </footer>
+
+    <!-- Modal 1: Add / Edit Document Entry -->
+    <div id="entryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between sticky top-0 z-10">
+                <h3 id="entryModalTitle" class="text-base font-bold">Add New Document / नवीन फाइल नोंद</h3>
+                <button type="button" onclick="closeEntryModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="documentForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Dispatch No. (जावक/आवक क्र.) *</label>
+                        <input type="text" id="dispatchNo" required
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Document Type (फाइल प्रकार) *</label>
+                        <select id="docType" required
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-white">
+                            <option value="Ward File">Ward File</option>
+                            <option value="NOC">NOC</option>
+                            <option value="Medical">Medical</option>
+                            <option value="Service Book">Service Book</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Inward Date (आलेली तारीख) *</label>
+                        <input type="date" id="dateReceived" required onchange="syncYearFromDate()"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Year (वर्ष) *</label>
+                        <input type="number" id="docYear" min="1990" max="2099" required
+                            class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Dispatched Date (पाठवलेली तारीख)</label>
+                        <input type="date" id="dateDispatched"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Subject (विषय) *</label>
+                    <input type="text" id="subject" required placeholder="e.g. NOC request for Water Connection..."
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">From Ward / Dept (कुठून आली) *</label>
+                        <input type="text" id="fromDept" required placeholder="e.g. G/South Ward Office"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">To Dept (कोणाला पाठवली) *</label>
+                        <input type="text" id="toDept" required placeholder="e.g. Hydraulic Engineer Dept"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Status (स्थिती) *</label>
+                        <select id="status" required
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-white">
+                            <option value="Received">Received</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Dispatched">Dispatched</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Remarks (शेरा)</label>
+                        <input type="text" id="remarks" placeholder="Optional note or peon name"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeEntryModal()"
+                        class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 text-sm font-bold text-white bg-navy-900 hover:bg-navy-800 rounded-xl shadow transition">
+                        Save Entry / जतन करा
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: File Movement Timeline Modal -->
+    <div id="trackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between sticky top-0 z-10">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-route text-amber-400"></i>
+                        <span>File Movement Timeline / फाइल प्रवास इतिहास</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        <span id="trackDispatchNo" class="font-bold text-amber-300"></span> &bull;
+                        <span id="trackDocType"></span>
+                    </p>
+                </div>
+                <button type="button" onclick="closeTrackModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Subject / विषय</p>
+                    <p id="trackSubject" class="text-sm font-semibold text-navy-900 mt-0.5"></p>
+                </div>
+
+                <!-- Step-by-step Timeline -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Movement History</h4>
+                    <div id="timelineContainer" class="relative pl-6 border-l-2 border-slate-200 space-y-4">
+                        <!-- Timeline entries rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Add New Movement Log Form -->
+                <form onsubmit="addMovementUpdate(event)" class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3">
+                    <input type="hidden" id="trackDocId">
+                    <h4 class="text-xs font-bold text-navy-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus-circle text-blue-600"></i>
+                        <span>Add Movement Update / पुढील नोंद जोडा</span>
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" id="moveLocation" required placeholder="Location / Dept (कुठे पाठवली)"
+                            class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                        <select id="moveStatus" required
+                            class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                            <option value="Received">Received</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Dispatched">Dispatched</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="datetime-local" id="moveDateTime" required
+                            class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                        <input type="text" id="moveRemarks" placeholder="Remarks / Note (e.g. Sent via Peon)"
+                            class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit"
+                            class="inline-flex items-center gap-1.5 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Add Log / नोंद जोडा</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Confirm Delete Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center border border-slate-200">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Delete Entry? / नोंद हटवायची का?</h3>
+            <p class="text-xs text-slate-500 mt-1">
+                Are you sure you want to permanently delete <strong id="deleteDocNo" class="text-slate-800"></strong>?
+            </p>
+            <div class="mt-5 flex items-center justify-center gap-2">
+                <button type="button" onclick="closeDeleteModal()"
+                    class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Cancel
+                </button>
+                <button type="button" id="confirmDeleteBtn"
+                    class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow transition">
+                    Yes, Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-navy-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 transform translate-y-24 opacity-0 transition-all duration-300 no-print">
+        <i class="fa-solid fa-circle-info text-amber-400"></i>
+        <span id="toastMsg">Notification</span>
+    </div>
+
+    <!-- Application Logic -->
+    <script type="module">
+        // Default sample records covering 2024, 2025, and 2026
+        const defaultRecords = [
+            {
+                id: 'doc-101',
+                dispatchNo: 'DISP/2026/101',
+                docType: 'NOC',
+                year: '2026',
+                subject: 'NOC request for Water Connection & Drainage repair at Staff Quarters',
+                fromDept: 'G/South Ward Office',
+                toDept: 'Hydraulic Engineer Dept',
+                dateReceived: '2026-12-10',
+                dateDispatched: '2026-12-12',
+                status: 'Dispatched',
+                remarks: 'Handed over to Peon Ramesh K. (Outward #12)',
+                history: [
+                    { dateTime: '2026-12-10T10:30', location: 'Dispatch Department (Inward Desk)', status: 'Received', remarks: 'Received from G/South Ward messenger' },
+                    { dateTime: '2026-12-11T14:15', location: 'Dispatch Clerk Verification', status: 'Pending', remarks: 'Checked all attached maps and ward stamps' },
+                    { dateTime: '2026-12-12T11:00', location: 'Hydraulic Engineer Dept', status: 'Dispatched', remarks: 'Sent via Peon Ramesh K., Outward No. 12' }
+                ]
+            },
+            {
+                id: 'doc-102',
+                dispatchNo: 'DISP/2026/102',
+                docType: 'Medical',
+                year: '2026',
+                subject: 'Medical Fitness Certificate & Leave Verification - Shri. A. B. Shinde',
+                fromDept: 'KEM Hospital Medical Board',
+                toDept: 'Chief Labour Officer (CLO)',
+                dateReceived: '2026-12-14',
+                dateDispatched: '',
+                status: 'Pending',
+                remarks: 'Pending inward clerk signature',
+                history: [
+                    { dateTime: '2026-12-14T11:20', location: 'Dispatch Department (Inward Desk)', status: 'Received', remarks: 'Sealed envelope received from KEM Hospital' },
+                    { dateTime: '2026-12-15T15:00', location: 'Senior Clerk (Medical Desk)', status: 'Pending', remarks: 'Under verification with leave records' }
+                ]
+            },
+            {
+                id: 'doc-103',
+                dispatchNo: 'DISP/2025/208',
+                docType: 'Ward File',
+                year: '2025',
+                subject: 'Monthly Solid Waste Management Expenditure Approval File',
+                fromDept: 'A-Ward Office',
+                toDept: 'Accounts & Finance Dept',
+                dateReceived: '2025-11-05',
+                dateDispatched: '2025-11-08',
+                status: 'Completed',
+                remarks: 'Signed by Deputy Commissioner and returned',
+                history: [
+                    { dateTime: '2025-11-05T09:45', location: 'Dispatch Department', status: 'Received', remarks: 'Submitted by A-Ward Clerk' },
+                    { dateTime: '2025-11-06T16:30', location: 'Accounts & Finance Dept', status: 'Dispatched', remarks: 'Forwarded for audit clearance' },
+                    { dateTime: '2025-11-08T17:10', location: 'A-Ward Office (Archived)', status: 'Completed', remarks: 'Approved and file closed' }
+                ]
+            },
+            {
+                id: 'doc-104',
+                dispatchNo: 'DISP/2025/194',
+                docType: 'Service Book',
+                year: '2025',
+                subject: 'Service Book update for Annual Increment (2025-26) - Smt. P. Deshmukh',
+                fromDept: 'K/West Ward Office',
+                toDept: 'General Administration Dept (GAD)',
+                dateReceived: '2025-07-17',
+                dateDispatched: '2025-07-20',
+                status: 'Completed',
+                remarks: 'Verified and returned to K/West Ward',
+                history: [
+                    { dateTime: '2025-07-17T12:00', location: 'Dispatch Department (Inward Desk)', status: 'Received', remarks: 'Received original service book' },
+                    { dateTime: '2025-07-20T15:30', location: 'GAD Office', status: 'Completed', remarks: 'Increment entry completed' }
+                ]
+            },
+            {
+                id: 'doc-105',
+                dispatchNo: 'DISP/2024/089',
+                docType: 'Other',
+                year: '2024',
+                subject: 'Annual Monsoon Preparedness Circular & Drain Cleaning Report',
+                fromDept: 'Public Health Department',
+                toDept: 'All Ward Medical Officers',
+                dateReceived: '2024-05-18',
+                dateDispatched: '2024-05-19',
+                status: 'Completed',
+                remarks: 'Copies sent to all 24 wards via dispatch runner',
+                history: [
+                    { dateTime: '2024-05-18T10:00', location: 'Dispatch Department', status: 'Received', remarks: 'Received signed circular from Health Dept' },
+                    { dateTime: '2024-05-19T11:30', location: 'All Ward Medical Officers', status: 'Completed', remarks: 'Dispatched copies to 24 ward offices' }
+                ]
+            }
+        ];
+
+        let documents = [...defaultRecords];
+        let deleteTargetId = null;
+        let isCloudMode = false;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let firestoreMod = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'dispatch_records'];
+
+        // UI Status Badge helper
+        function setCloudStatus(state, label) {
+            const badge = document.getElementById('cloudStatusBadge');
+            const dot = document.getElementById('cloudStatusDot');
+            const text = document.getElementById('cloudStatusText');
+            if (!badge || !dot || !text) return;
+
+            text.textContent = label;
+            if (state === 'synced') {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 px-2.5 py-0.5 rounded-full';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            } else if (state === 'local') {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/40 px-2.5 py-0.5 rounded-full';
+                dot.className = 'w-2 h-2 rounded-full bg-blue-400';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            }
+        }
+
+        // Initialize Firebase with safe fallback to in-memory preview mode
+        async function initApp() {
+            // Render immediately so the user sees data right away
+            updateStats();
+            renderTable();
+
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    setCloudStatus('local', 'Preview Mode (Local)');
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+                firestoreMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+                const app = appMod.initializeApp(firebaseConfig);
+                auth = authMod.getAuth(app);
+                db = firestoreMod.getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await authMod.signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await authMod.signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    setCloudStatus('local', 'Preview Mode (Local)');
+                    return;
+                }
+
+                isCloudMode = true;
+                const colRef = firestoreMod.collection(db, ...COLLECTION_PATH);
+                const snap = await firestoreMod.getDocs(colRef);
+                if (snap.empty) {
+                    for (const record of defaultRecords) {
+                        await firestoreMod.setDoc(firestoreMod.doc(db, ...COLLECTION_PATH, record.id), record);
+                    }
+                }
+
+                firestoreMod.onSnapshot(
+                    colRef,
+                    (snapshot) => {
+                        const loaded = [];
+                        snapshot.forEach((docSnap) => {
+                            loaded.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        loaded.sort((a, b) => (b.dateReceived || '').localeCompare(a.dateReceived || ''));
+                        documents = loaded;
+                        setCloudStatus('synced', 'Cloud Synced');
+                        updateStats();
+                        renderTable();
+                    },
+                    (error) => {
+                        console.warn('Firestore listener error, using local data:', error);
+                        isCloudMode = false;
+                        setCloudStatus('local', 'Preview Mode (Local)');
+                    }
+                );
+            } catch (err) {
+                console.warn('Running in local preview mode:', err);
+                isCloudMode = false;
+                setCloudStatus('local', 'Preview Mode (Local)');
+            }
+        }
+
+        function getDocYear(docItem) {
+            if (docItem.year) return String(docItem.year);
+            if (docItem.dateReceived && docItem.dateReceived.length >= 4) {
+                return docItem.dateReceived.slice(0, 4);
+            }
+            const match = (docItem.dispatchNo || '').match(/\b(19|20)\d{2}\b/);
+            return match ? match[0] : '';
+        }
+
+        function getYearFilteredDocs() {
+            const yearEl = document.getElementById('filterYear');
+            const yearInput = yearEl ? yearEl.value.trim() : '';
+            if (!yearInput) return documents;
+            return documents.filter(d => getDocYear(d).includes(yearInput));
+        }
+
+        function handleYearFilterChange() {
+            const yearVal = (document.getElementById('filterYear')?.value || '').trim();
+            const label = document.getElementById('activeYearLabel');
+            const printHeader = document.getElementById('printYearHeader');
+            if (yearVal) {
+                if (label) label.textContent = `Showing Year: ${yearVal}`;
+                if (printHeader) printHeader.textContent = `Report Period: Year ${yearVal}`;
+            } else {
+                if (label) label.textContent = 'Showing: All Years (सर्व वर्षे)';
+                if (printHeader) printHeader.textContent = 'Report Period: All Years (सर्व वर्षे)';
+            }
+            updateStats();
+            renderTable();
+        }
+
+        function clearYearFilter() {
+            const yearEl = document.getElementById('filterYear');
+            if (yearEl) yearEl.value = '';
+            handleYearFilterChange();
+        }
+
+        function updateStats() {
+            const yearDocs = getYearFilteredDocs();
+            const setStat = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setStat('stat-total', yearDocs.length);
+            setStat('stat-pending', yearDocs.filter(d => d.status === 'Received' || d.status === 'Pending').length);
+            setStat('stat-dispatched', yearDocs.filter(d => d.status === 'Dispatched').length);
+            setStat('stat-completed', yearDocs.filter(d => d.status === 'Completed').length);
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Received':
+                    return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Received</span>';
+                case 'Pending':
+                    return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pending</span>';
+                case 'Dispatched':
+                    return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Dispatched</span>';
+                case 'Completed':
+                    return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completed</span>';
+                default:
+                    return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(status)}</span>`;
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatDateTime(dtStr) {
+            if (!dtStr) return '';
+            const d = new Date(dtStr);
+            if (isNaN(d.getTime())) return dtStr;
+            return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function renderTable() {
+            const search = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+            const typeFilter = document.getElementById('filterType')?.value || 'All';
+            const statusFilter = document.getElementById('filterStatus')?.value || 'All';
+            const yearDocs = getYearFilteredDocs();
+
+            const filtered = yearDocs.filter(doc => {
+                const matchesSearch =
+                    (doc.dispatchNo || '').toLowerCase().includes(search) ||
+                    (doc.subject || '').toLowerCase().includes(search) ||
+                    (doc.fromDept || '').toLowerCase().includes(search) ||
+                    (doc.toDept || '').toLowerCase().includes(search) ||
+                    (doc.remarks || '').toLowerCase().includes(search);
+                const matchesType = typeFilter === 'All' || doc.docType === typeFilter;
+                const matchesStatus = statusFilter === 'All' || doc.status === statusFilter;
+                return matchesSearch && matchesType && matchesStatus;
+            });
+
+            const tbody = document.getElementById('documentsTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const countEl = document.getElementById('recordCount');
+            if (countEl) countEl.textContent = `${filtered.length} record${filtered.length !== 1 ? 's' : ''}`;
+            if (!tbody || !emptyState) return;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(doc => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-4 font-bold text-navy-900 whitespace-nowrap">
+                        ${escapeHtml(doc.dispatchNo)}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs whitespace-nowrap">
+                        <div class="font-semibold text-slate-800">${formatDate(doc.dateReceived)}</div>
+                        <div class="text-slate-400 font-medium">Year: ${escapeHtml(getDocYear(doc))}</div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="text-xs font-medium bg-slate-100 text-slate-700 px-2 py-1 rounded-lg border border-slate-200">
+                            ${escapeHtml(doc.docType)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-medium text-slate-800">${escapeHtml(doc.subject)}</div>
+                        ${doc.remarks ? `<div class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-comment-dots mr-1"></i>${escapeHtml(doc.remarks)}</div>` : ''}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">
+                        ${escapeHtml(doc.fromDept)}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-medium text-blue-700 whitespace-nowrap">
+                        ${escapeHtml(doc.toDept)}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        ${getStatusBadge(doc.status)}
+                    </td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap no-print">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" onclick="openTrackModal('${doc.id}')" title="View Timeline"
+                                class="inline-flex items-center gap-1 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+                                <i class="fa-solid fa-route"></i>
+                                <span class="hidden sm:inline">Timeline</span>
+                            </button>
+                            <button type="button" onclick="openEditModal('${doc.id}')" title="Edit"
+                                class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button type="button" onclick="promptDelete('${doc.id}')" title="Delete"
+                                class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resetFilters() {
+            const s = document.getElementById('searchInput');
+            const t = document.getElementById('filterType');
+            const st = document.getElementById('filterStatus');
+            const y = document.getElementById('filterYear');
+            if (s) s.value = '';
+            if (t) t.value = 'All';
+            if (st) st.value = 'All';
+            if (y) y.value = '';
+            handleYearFilterChange();
+        }
+
+        function syncYearFromDate() {
+            const dateVal = document.getElementById('dateReceived')?.value;
+            const yearEl = document.getElementById('docYear');
+            if (dateVal && yearEl) {
+                yearEl.value = dateVal.slice(0, 4);
+            }
+        }
+
+        function generateNextDispatchNo() {
+            const year = new Date().getFullYear();
+            const nextNum = documents.length + 101;
+            return `DISP/${year}/${nextNum}`;
+        }
+
+        function openAddModal() {
+            document.getElementById('documentForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('entryModalTitle').textContent = 'Add New Document / नवीन फाइल नोंद';
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dispatchNo').value = generateNextDispatchNo();
+            document.getElementById('dateReceived').value = today;
+            document.getElementById('docYear').value = today.slice(0, 4);
+            const modal = document.getElementById('entryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openEditModal(id) {
+            const docItem = documents.find(d => d.id === id);
+            if (!docItem) return;
+            document.getElementById('editId').value = docItem.id;
+            document.getElementById('entryModalTitle').textContent = 'Edit Document / फाइल माहिती सुधारा';
+            document.getElementById('dispatchNo').value = docItem.dispatchNo;
+            document.getElementById('docType').value = docItem.docType;
+            document.getElementById('dateReceived').value = docItem.dateReceived;
+            document.getElementById('docYear').value = getDocYear(docItem);
+            document.getElementById('dateDispatched').value = docItem.dateDispatched || '';
+            document.getElementById('subject').value = docItem.subject;
+            document.getElementById('fromDept').value = docItem.fromDept;
+            document.getElementById('toDept').value = docItem.toDept;
+            document.getElementById('status').value = docItem.status;
+            document.getElementById('remarks').value = docItem.remarks || '';
+            const modal = document.getElementById('entryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEntryModal() {
+            const modal = document.getElementById('entryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+            const formData = {
+                dispatchNo: document.getElementById('dispatchNo').value.trim(),
+                docType: document.getElementById('docType').value,
+                dateReceived: document.getElementById('dateReceived').value,
+                year: document.getElementById('docYear').value.trim(),
+                dateDispatched: document.getElementById('dateDispatched').value,
+                subject: document.getElementById('subject').value.trim(),
+                fromDept: document.getElementById('fromDept').value.trim(),
+                toDept: document.getElementById('toDept').value.trim(),
+                status: document.getElementById('status').value,
+                remarks: document.getElementById('remarks').value.trim()
+            };
+
+            if (editId) {
+                if (isCloudMode && firestoreMod && db) {
+                    try {
+                        await firestoreMod.updateDoc(firestoreMod.doc(db, ...COLLECTION_PATH, editId), formData);
+                        showToast('Entry updated in cloud!');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Update failed.');
+                    }
+                } else {
+                    const idx = documents.findIndex(d => d.id === editId);
+                    if (idx !== -1) documents[idx] = { ...documents[idx], ...formData };
+                    updateStats();
+                    renderTable();
+                    showToast('Entry updated!');
+                }
+            } else {
+                const newId = 'doc-' + Date.now();
+                const nowDT = new Date().toISOString().slice(0, 16);
+                const newDoc = {
+                    id: newId,
+                    ...formData,
+                    history: [
+                        {
+                            dateTime: nowDT,
+                            location: `Dispatch Dept (From: ${formData.fromDept})`,
+                            status: formData.status,
+                            remarks: formData.remarks || 'Initial document entry recorded'
+                        }
+                    ]
+                };
+                if (isCloudMode && firestoreMod && db) {
+                    try {
+                        await firestoreMod.setDoc(firestoreMod.doc(db, ...COLLECTION_PATH, newId), newDoc);
+                        showToast('New entry saved to cloud!');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Save failed.');
+                    }
+                } else {
+                    documents.unshift(newDoc);
+                    updateStats();
+                    renderTable();
+                    showToast('New entry saved!');
+                }
+            }
+            closeEntryModal();
+        }
+
+        function openTrackModal(id) {
+            const docItem = documents.find(d => d.id === id);
+            if (!docItem) return;
+            document.getElementById('trackDocId').value = docItem.id;
+            document.getElementById('trackDispatchNo').textContent = docItem.dispatchNo;
+            document.getElementById('trackDocType').textContent = docItem.docType;
+            document.getElementById('trackSubject').textContent = docItem.subject;
+
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('moveDateTime').value = now.toISOString().slice(0, 16);
+            document.getElementById('moveStatus').value = docItem.status;
+            document.getElementById('moveLocation').value = '';
+            document.getElementById('moveRemarks').value = '';
+
+            renderTimeline(docItem);
+            const modal = document.getElementById('trackModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTrackModal() {
+            const modal = document.getElementById('trackModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderTimeline(docItem) {
+            const container = document.getElementById('timelineContainer');
+            if (!container) return;
+            if (!docItem.history || docItem.history.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400">No movement history recorded yet.</p>';
+                return;
+            }
+            container.innerHTML = docItem.history.map((item, idx) => {
+                const isLast = idx === docItem.history.length - 1;
+                const dotColor = isLast ? 'bg-amber-500 ring-4 ring-amber-100' : 'bg-navy-800';
+                return `
+                    <div class="relative">
+                        <span class="absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full ${dotColor}"></span>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <span class="font-bold text-sm text-navy-900">${escapeHtml(item.location)}</span>
+                                ${getStatusBadge(item.status)}
+                            </div>
+                            <p class="text-xs text-slate-500 mb-1">
+                                <i class="fa-regular fa-clock mr-1"></i>${formatDateTime(item.dateTime)}
+                            </p>
+                            ${item.remarks ? `<p class="text-xs text-slate-700 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 mt-1">${escapeHtml(item.remarks)}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function addMovementUpdate(e) {
+            e.preventDefault();
+            const docId = document.getElementById('trackDocId').value;
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+
+            const newLocation = document.getElementById('moveLocation').value.trim();
+            const newStatus = document.getElementById('moveStatus').value;
+            const newDateTime = document.getElementById('moveDateTime').value;
+            const newRemarks = document.getElementById('moveRemarks').value.trim();
+
+            const updatedHistory = [...(docItem.history || []), {
+                dateTime: newDateTime,
+                location: newLocation,
+                status: newStatus,
+                remarks: newRemarks
+            }];
+
+            const updatePayload = {
+                history: updatedHistory,
+                status: newStatus
+            };
+            if (newStatus === 'Dispatched' && !docItem.dateDispatched) {
+                updatePayload.dateDispatched = newDateTime.split('T')[0];
+            }
+            if (newRemarks) {
+                updatePayload.remarks = newRemarks;
+            }
+
+            if (isCloudMode && firestoreMod && db) {
+                try {
+                    await firestoreMod.updateDoc(firestoreMod.doc(db, ...COLLECTION_PATH, docId), updatePayload);
+                    renderTimeline({ ...docItem, ...updatePayload });
+                    showToast('Movement log synced to cloud!');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Failed to add movement log.');
+                }
+            } else {
+                Object.assign(docItem, updatePayload);
+                renderTimeline(docItem);
+                updateStats();
+                renderTable();
+                showToast('Movement log added!');
+            }
+            document.getElementById('moveLocation').value = '';
+            document.getElementById('moveRemarks').value = '';
+        }
+
+        function promptDelete(id) {
+            const docItem = documents.find(d => d.id === id);
+            if (!docItem) return;
+            deleteTargetId = id;
+            document.getElementById('deleteDocNo').textContent = docItem.dispatchNo;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportToCSV() {
+            const yearVal = (document.getElementById('filterYear')?.value || '').trim();
+            const exportDocs = getYearFilteredDocs();
+            const headers = ['Dispatch No.', 'Year', 'Inward Date', 'Dispatched Date', 'Document Type', 'Subject', 'From', 'To', 'Status', 'Remarks'];
+            const rows = exportDocs.map(d => [
+                d.dispatchNo, getDocYear(d), d.dateReceived, d.dateDispatched || '',
+                d.docType, d.subject, d.fromDept, d.toDept, d.status, d.remarks || ''
+            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = yearVal ? `dispatch_register_${yearVal}.csv` : 'dispatch_register_all.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${link.download}!`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMsg');
+            if (!toast || !msg) return;
+            msg.textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // Expose functions globally for inline handlers
+        window.openAddModal = openAddModal;
+        window.openEditModal = openEditModal;
+        window.closeEntryModal = closeEntryModal;
+        window.handleFormSubmit = handleFormSubmit;
+        window.openTrackModal = openTrackModal;
+        window.closeTrackModal = closeTrackModal;
+        window.addMovementUpdate = addMovementUpdate;
+        window.promptDelete = promptDelete;
+        window.closeDeleteModal = closeDeleteModal;
+        window.renderTable = renderTable;
+        window.resetFilters = resetFilters;
+        window.handleYearFilterChange = handleYearFilterChange;
+        window.clearYearFilter = clearYearFilter;
+        window.syncYearFromDate = syncYearFromDate;
+        window.exportToCSV = exportToCSV;
+
+        // Boot App cleanly
+        function boot() {
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.addEventListener('click', async () => {
+                    if (!deleteTargetId) return;
+                    if (isCloudMode && firestoreMod && db) {
+                        try {
+                            await firestoreMod.deleteDoc(firestoreMod.doc(db, ...COLLECTION_PATH, deleteTargetId));
+                            showToast('Entry deleted from cloud.');
+                        } catch (err) {
+                            console.error(err);
+                            showToast('Delete failed.');
+                        }
+                    } else {
+                        documents = documents.filter(d => d.id !== deleteTargetId);
+                        updateStats();
+                        renderTable();
+                        showToast('Entry deleted.');
+                    }
+                    closeDeleteModal();
+                });
+            }
+            initApp();
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
+    </script>
+</body>
+</html>
